@@ -385,6 +385,30 @@ class GameTest {
     }
 
     @Test
+    fun `en passant capture is among available moves`() {
+        val game = newGame("4k3/8/8/8/1p6/8/P7/4K3 w - - 0 1")
+
+        game.play("a4")
+
+        val moves = game.availableMoves("b4".asSquare())
+        assertEquals(2, moves.size)
+        assertEquals(1, moves.count { it.isCapture == true })
+        game.play("bxa3")
+        assertNull(game.piece("a4"))
+        assertEquals(Piece(Piece.Type.Pawn, Piece.Color.Black), game.piece("a3"))
+    }
+
+    @Test
+    fun `piece moving to en passant square does not remove pawn`() {
+        val game = newGame("4k3/8/8/8/3p2n1/8/4P3/4K3 w - - 0 1")
+
+        game.play("e4", "Ne3")
+
+        assertEquals(Piece(Piece.Type.Pawn, Piece.Color.White), game.piece("e4"))
+        assertEquals(Piece(Piece.Type.Knight, Piece.Color.Black), game.piece("e3"))
+    }
+
+    @Test
     fun `en passant is only available immediately`() {
         val game = newGame()
 
