@@ -1,0 +1,15 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "timezone": "Europe/Warsaw",
+  "schedule": ["before 7am on monday"],
+  "prConcurrentLimit": 1,
+  "ignoreUnstable": true,
+  "separateMajorMinor": false,
+  "packageRules": [
+    {
+      "matchPackageNames": ["*"],
+      "groupName": "all dependencies"
+    }
+  ]
+}
