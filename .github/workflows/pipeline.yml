@@ -57,5 +57,11 @@ jobs:
           java-version: '21'
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
-      - name: Build with Gradle
-        run: ./gradlew :lib:chesskt:jvmTest
+      - name: Test with coverage
+        run: ./gradlew :lib:chesskt:jvmTest :lib:chesskt:koverXmlReport
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: lib/chesskt/build/reports/kover/report.xml
+          fail_ci_if_error: false
