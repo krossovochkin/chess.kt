@@ -18,9 +18,9 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
       - name: Build with Gradle
-        run: ./gradlew wasmJsBrowserDistribution
+        run: ./gradlew :webApp:wasmJsBrowserDistribution
       - name: release
         run: |
           chmod +x deploy.sh
           ./deploy.sh "${{ secrets.USER_GITHUB_TOKEN }}"
-          
+  
