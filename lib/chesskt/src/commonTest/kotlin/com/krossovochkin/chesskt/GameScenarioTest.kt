@@ -121,6 +121,33 @@ class GameScenarioTest {
     }
 
     @Test
+    fun `king and bishop against king and bishop on same color is insufficient material`() {
+        val game = newGame("4k3/8/8/8/8/8/3qb3/4KB2 w - - 0 1")
+
+        game.play("Kxd2")
+
+        assertTrue(game.isInsufficientMaterial)
+    }
+
+    @Test
+    fun `king and bishop against king and bishop on different colors is not insufficient material`() {
+        val game = newGame("4k3/6b1/8/8/8/8/3q4/4KB2 w - - 0 1")
+
+        game.play("Kxd2")
+
+        assertFalse(game.isGameOver)
+    }
+
+    @Test
+    fun `king and knight against king and knight is not insufficient material`() {
+        val game = newGame("4k3/8/8/8/8/8/3qn3/4KN2 w - - 0 1")
+
+        game.play("Kxd2")
+
+        assertFalse(game.isGameOver)
+    }
+
+    @Test
     fun `king and rook against king is not insufficient material`() {
         val game = newGame("4k3/8/8/8/8/r7/3q4/4K3 w - - 0 1")
 

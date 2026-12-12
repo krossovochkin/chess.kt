@@ -12,8 +12,7 @@ internal class InsufficientMaterialDelegate {
 
         return isKingVsKing(whitePieces = whitePieces, blackPieces = blackPieces) ||
             isKingWithMinorPieceVsKing(whitePieces = whitePieces, blackPieces = blackPieces) ||
-            isKingWithTwoKnightsVsKing(whitePieces = whitePieces, blackPieces = blackPieces) ||
-            isKingWithMinorPieceVsKingWithMinorPieceExceptSameColorBishops(
+            isKingWithBishopVsKingWithBishopOnSameColor(
                 whitePieces = whitePieces,
                 blackPieces = blackPieces
             )
@@ -31,8 +30,8 @@ internal class InsufficientMaterialDelegate {
         blackPieces: Map<Square, Piece>
     ): Boolean {
         val (smallerSide, biggerSide) = when {
-            whitePieces.size > blackPieces.size -> whitePieces to blackPieces
-            blackPieces.size > whitePieces.size -> blackPieces to whitePieces
+            whitePieces.size > blackPieces.size -> blackPieces to whitePieces
+            blackPieces.size > whitePieces.size -> whitePieces to blackPieces
             else -> return false
         }
 
@@ -60,67 +59,22 @@ internal class InsufficientMaterialDelegate {
         return true
     }
 
-    private fun isKingWithTwoKnightsVsKing(
+    private fun isKingWithBishopVsKingWithBishopOnSameColor(
         whitePieces: Map<Square, Piece>,
         blackPieces: Map<Square, Piece>
     ): Boolean {
-        val (smallerSide, biggerSide) = when {
-            whitePieces.size > blackPieces.size -> whitePieces to blackPieces
-            blackPieces.size > whitePieces.size -> blackPieces to whitePieces
-            else -> return false
-        }
-
-        if (!smallerSide.hasOnlyKing) {
-            return false
-        }
-
-        biggerSide.forEach { (_, piece) ->
-            when (piece.type) {
-                Piece.Type.Pawn,
-                Piece.Type.Rook,
-                Piece.Type.Queen,
-                Piece.Type.Bishop -> return false
-                /*
-                not necessary to count exact knights count
-                if it is 0 - then it is king vs king handled before
-                if it is 1 - then it is king vs king with minor piece handled before
-                 */
-                Piece.Type.Knight,
-                Piece.Type.King -> Unit
-            }
-        }
-
-        return false
-    }
-
-    private fun isKingWithMinorPieceVsKingWithMinorPieceExceptSameColorBishops(
-        whitePieces: Map<Square, Piece>,
-        blackPieces: Map<Square, Piece>
-    ): Boolean {
-        if (whitePieces.size != 2) {
-            return false
-        }
-        if (blackPieces.size != 2) {
+        if (whitePieces.size != 2 || blackPieces.size != 2) {
             return false
         }
 
         val whiteMinorPiece = whitePieces.entries.first { it.value.type != Piece.Type.King }
         val blackMinorPiece = blackPieces.entries.first { it.value.type != Piece.Type.King }
 
-        if (whiteMinorPiece.value.type !in listOf(Piece.Type.Knight, Piece.Type.Bishop)) {
-            return false
-        }
-        if (blackMinorPiece.value.type !in listOf(Piece.Type.Knight, Piece.Type.Bishop)) {
+        if (whiteMinorPiece.value.type != Piece.Type.Bishop || blackMinorPiece.value.type != Piece.Type.Bishop) {
             return false
         }
 
-        if (whiteMinorPiece.value.type == Piece.Type.Bishop && blackMinorPiece.value.type == Piece.Type.Bishop) {
-            if (whiteMinorPiece.key.isLight == blackMinorPiece.key.isLight) {
-                return false
-            }
-        }
-
-        return true
+        return whiteMinorPiece.key.isLight == blackMinorPiece.key.isLight
     }
 
     private val Map<Square, Piece>.hasOnlyKing: Boolean
