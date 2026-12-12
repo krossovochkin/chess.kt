@@ -1,6 +1,4 @@
-import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
-import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -25,30 +23,15 @@ kotlin {
             isStatic = true
         }
     }
-    
-    jvm("desktop")
-    
+
+    jvm()
+
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
-        outputModuleName = "chesskt"
-        browser {
-            val rootDirPath = project.rootDir.path
-            val projectDirPath = project.projectDir.path
-            commonWebpackConfig {
-                outputFileName = "chesskt.js"
-            }
-        }
-        binaries.executable()
+        browser()
     }
-    
-    sourceSets {
-        val desktopMain by getting {
-            dependencies {
-                implementation(compose.desktop.currentOs)
-                implementation(libs.kotlinx.coroutines.swing)
-            }
-        }
 
+    sourceSets {
         val commonMain by getting {
             dependencies {
                 implementation("com.krossovochkin.chesskt:chesskt:0.1.1")
@@ -61,18 +44,6 @@ kotlin {
                 implementation(libs.androidx.lifecycle.viewmodel)
                 implementation(libs.androidx.lifecycle.runtime.compose)
             }
-        }
-    }
-}
-
-compose.desktop {
-    application {
-        mainClass = "com.krossovochkin.chesskt.MainKt"
-
-        nativeDistributions {
-            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "com.krossovochkin.chesskt"
-            packageVersion = "1.0.0"
         }
     }
 }

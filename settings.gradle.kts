@@ -32,6 +32,8 @@ plugins {
 
 rootProject.name = "chesskt"
 includeBuild("lib")
-include(":composeApp")
+include(":shared")
 include(":androidApp")
+include(":desktopApp")
+include(":webApp")
 

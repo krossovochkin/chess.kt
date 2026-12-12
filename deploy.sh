@@ -16,7 +16,7 @@ cd static/applications
 rm -r personal-website/static/applications/chess.kt/* || true
 
 cd ../../..
-cp -a composeApp/build/dist/wasmJs/productionExecutable/. personal-website/static/applications/chess.kt
+cp -a webApp/build/dist/wasmJs/productionExecutable/. personal-website/static/applications/chess.kt
 
 printf "\033[0;32mDeploying updates to GitHub...\033[0m\n"
 cd personal-website
