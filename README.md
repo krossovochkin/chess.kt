@@ -1,6 +1,6 @@
 # chess.kt
 
-[![pipeline](https://github.com/krossovochkin/chess.kt/actions/workflows/pipeline.yml/badge.svg?branch=main)](https://github.com/krossovochkin/chess.kt/actions/workflows/pipeline.yml)
+[![pipeline](https://github.com/krossovochkin/chess.kt/actions/workflows/pipeline.yml/badge.svg?branch=main)](https://github.com/krossovochkin/chess.kt/actions/workflows/pipeline.yml)[![codecov](https://codecov.io/gh/krossovochkin/chess.kt/branch/main/graph/badge.svg)](https://codecov.io/gh/krossovochkin/chess.kt)
 [![maven](https://img.shields.io/maven-central/v/com.krossovochkin.chesskt/chesskt)](https://mvnrepository.com/artifact/com.krossovochkin.chesskt/chesskt)
 
 Kotlin multiplatform chess backend  
