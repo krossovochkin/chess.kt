@@ -15,6 +15,16 @@ internal class GameOverDelegate(
     fun checkResult(
         state: GameState,
     ): GameResult? {
+        // checkmate and stalemate take precedence over any other result
+        val availableMoves = moveAvailabilityDelegate.getAvailableMoves(state.board, state.currentColor)
+        if (availableMoves.isEmpty()) {
+            return if (attackStateDelegate.isKingUnderAttack(state.board, state.currentColor)) {
+                GameResult.Checkmate(state.currentColor.invert())
+            } else {
+                GameResult.Draw.Stalemate
+            }
+        }
+
         if (threefoldRepetitionDelegate.check(FenSerializer.serialize(state))) {
             return GameResult.Draw.ThreefoldRepetition
         }
@@ -23,15 +33,6 @@ internal class GameOverDelegate(
         }
         if (halfMoveCountDelegate.check()) {
             return GameResult.Draw.FiftyMoves
-        }
-
-        val availableMoves = moveAvailabilityDelegate.getAvailableMoves(state.board, state.currentColor)
-        if (availableMoves.isEmpty()) {
-            return if (attackStateDelegate.isKingUnderAttack(state.board, state.currentColor)) {
-                GameResult.Checkmate(state.currentColor.invert())
-            } else {
-                GameResult.Draw.Stalemate
-            }
         }
 
         return null

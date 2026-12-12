@@ -161,10 +161,11 @@ class GameTest {
     fun `threefold repetition ends game with draw`() {
         val game = newGame()
 
-        game.play("Nf3", "Nf6", "Ng1", "Ng8", "Nf3", "Nf6", "Ng1", "Ng8")
+        game.play("Nf3", "Nf6", "Ng1", "Ng8", "Nf3", "Nf6", "Ng1")
         assertFalse(game.isGameOver)
 
-        game.play("Nf3")
+        // initial position occurs for the third time
+        game.play("Ng8")
 
         assertTrue(game.isThreefoldRepetition)
         assertTrue(game.isDraw)
@@ -172,14 +173,46 @@ class GameTest {
 
     @Test
     fun `fifty moves without capture or pawn move ends game with draw`() {
-        val game = newGame("r3k3/8/8/8/8/8/8/R3K3 w - - 49 60")
+        val game = newGame("r3k3/8/8/8/8/8/8/R3K3 w - - 98 60")
         var result: GameResult? = null
         game.setGameResultCallback { result = it }
 
         game.play("Ra2")
+        assertFalse(game.isGameOver)
+
+        game.play("Ra7")
 
         assertTrue(game.isDraw)
         assertEquals(GameResult.Draw.FiftyMoves, result)
+    }
+
+    @Test
+    fun `checkmate on the fiftieth move wins instead of draw`() {
+        val game = newGame("6k1/5ppp/8/8/8/8/8/R5K1 w - - 99 60")
+
+        game.play("Ra8")
+
+        assertTrue(game.isCheckmate)
+        assertFalse(game.isDraw)
+        assertEquals(Piece.Color.White, game.winner)
+    }
+
+    @Test
+    fun `fen without clocks is rejected`() {
+        assertNull(Game.create("4k3/8/8/8/8/8/8/4K3 w - -"))
+        assertNotNull(Game.create("4k3/8/8/8/8/8/8/4K3 w - - 0 1"))
+    }
+
+    @Test
+    fun `fen with wrong board size is rejected`() {
+        assertNull(Game.create("4k3/8/8/8/8/8/8/4K3p w - - 0 1"))
+        assertNull(Game.create("4k3/8/8/8/8/8/8/8/4K3 w - - 0 1"))
+    }
+
+    @Test
+    fun `fen without exactly one king per side is rejected`() {
+        assertNull(Game.create("4k3/8/8/8/8/8/8/8 w - - 0 1"))
+        assertNull(Game.create("4k3/8/8/8/8/8/8/3KK3 w - - 0 1"))
     }
 
     @Test
