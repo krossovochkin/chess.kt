@@ -28,6 +28,11 @@ class HalfMoveCountDelegate(
     }
 
     fun check(): Boolean {
-        return currentMove == 50
+        return currentMove >= FIFTY_MOVES_HALF_MOVE_COUNT
+    }
+
+    private companion object {
+        // fifty moves rule: fifty moves by each side, which is one hundred half-moves
+        const val FIFTY_MOVES_HALF_MOVE_COUNT = 100
     }
 }

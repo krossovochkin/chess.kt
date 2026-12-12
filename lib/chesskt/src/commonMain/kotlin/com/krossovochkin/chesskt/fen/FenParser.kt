@@ -53,6 +53,9 @@ internal object FenParser {
 
                     when {
                         piece != null -> {
+                            if (file !in 0..7 || rank !in 0..7) {
+                                return null
+                            }
                             board.set(Square(file = file, rank = rank), piece)
                             file++
                         }
@@ -136,6 +139,16 @@ internal object FenParser {
             }
         }
 
+        val parsedHalfMoveCount = halfMoveCount ?: return null
+        val parsedMoveCount = moveCount ?: return null
+
+        for (color in Piece.Color.entries) {
+            val kingsCount = board.findPiecesSquares { it == Piece(Piece.Type.King, color) }.size
+            if (kingsCount != 1) {
+                return null
+            }
+        }
+
         return GameState(
             board = board,
             isWhiteTurn = isWhiteTurn,
@@ -155,8 +168,8 @@ internal object FenParser {
             } else {
                 null
             },
-            halfMoveCount = halfMoveCount!!,
-            moveCount = moveCount!!,
+            halfMoveCount = parsedHalfMoveCount,
+            moveCount = parsedMoveCount,
         )
     }
 }

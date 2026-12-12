@@ -3,6 +3,7 @@ package com.krossovochkin.chesskt
 import com.krossovochkin.chesskt.delegate.*
 import com.krossovochkin.chesskt.fen.FenParser
 import com.krossovochkin.chesskt.fen.FenParser.DEFAULT_POSITION
+import com.krossovochkin.chesskt.fen.FenSerializer
 
 class Game private constructor(
     initialState: GameState,
@@ -133,6 +134,9 @@ class Game private constructor(
                 moveAvailabilityDelegate = moveAvailabilityDelegate,
                 attackStateDelegate = attackStateDelegate,
             )
+
+            // initial position is the first occurrence for threefold repetition
+            threefoldRepetitionDelegate.check(FenSerializer.serialize(initialState))
 
             return Game(
                 initialState = initialState,
