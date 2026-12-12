@@ -14,7 +14,7 @@ kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 
 junit = "4.13.2"
 agp = "9.6.0-alpha07"
-android-compileSdk = "36"
+android-compileSdk = "37"
 android-minSdk = "24"
 android-targetSdk = "36"
 androidx-activityCompose = "1.14.0-alpha03"
