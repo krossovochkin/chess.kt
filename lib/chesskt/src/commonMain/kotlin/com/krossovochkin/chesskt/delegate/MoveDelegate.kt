@@ -129,7 +129,10 @@ internal class MoveDelegate(
         clear(fromSquare)
         set(toSquare, piece)
 
-        if (enPassantDelegate.isEnPassantSquare(toSquare)) {
+        if (move.piece == Piece.Type.Pawn &&
+            fromSquare.file != toSquare.file &&
+            enPassantDelegate.isEnPassantSquare(toSquare)
+        ) {
             clear(
                 when (color) {
                     Piece.Color.White -> Square(
