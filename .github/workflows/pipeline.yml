@@ -16,6 +16,8 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: '21'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
       - name: Build with Gradle
@@ -29,6 +31,8 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: '21'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
       - name: Build with Gradle
@@ -42,12 +46,14 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: '21'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
       - name: Build with Gradle
         run: ./gradlew :lib:chesskt:testAndroidHostTest
   test:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - name: set up JDK
@@ -55,6 +61,8 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: '21'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
       - name: Test with coverage
@@ -65,3 +73,18 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: lib/chesskt/build/reports/kover/report.xml
           fail_ci_if_error: false
+  test-js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: set up JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+      - name: Test js and wasm
+        run: ./gradlew :lib:chesskt:jsNodeTest :lib:chesskt:wasmJsNodeTest
