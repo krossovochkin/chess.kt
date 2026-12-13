@@ -1,0 +1,9 @@
+{
+  "default": 30,
+  "GameBenchmark.availableMovesInitialPosition": 30,
+  "GameBenchmark.availableMovesKiwipete": 30,
+  "GameBenchmark.createGameFromFen": 40,
+  "GameBenchmark.scholarsMate": 40,
+  "GameBenchmark.perftDepth2Kiwipete": 25,
+  "GameBenchmark.replayFullGame": 25
+}
