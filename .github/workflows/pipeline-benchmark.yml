@@ -1,0 +1,60 @@
+name: pipeline-benchmark
+
+on: [push]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: set up JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+      - name: Pick base commit
+        id: base
+        run: |
+          if [ "${{ github.ref_name }}" = "${{ github.event.repository.default_branch }}" ]; then
+            BASE="${{ github.event.before }}"
+          else
+            BASE=$(git merge-base HEAD origin/${{ github.event.repository.default_branch }})
+          fi
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] \
+             || [ "$BASE" = "$(git rev-parse HEAD)" ] || ! git cat-file -e "$BASE:benchmark/build.gradle.kts" 2>/dev/null; then
+            echo "No comparable base commit, comparison skipped"
+            echo "sha=" >> "$GITHUB_OUTPUT"
+          else
+            echo "sha=$BASE" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Benchmark head
+        run: ./gradlew :benchmark:jvmBenchmark
+      - name: Save head reports
+        run: cp -r benchmark/build/reports/benchmarks /tmp/head-reports
+      - name: Benchmark base
+        if: steps.base.outputs.sha != ''
+        run: |
+          git worktree add ../base "${{ steps.base.outputs.sha }}"
+          cd ../base
+          chmod +x gradlew
+          ./gradlew :benchmark:jvmBenchmark
+          cp -r benchmark/build/reports/benchmarks /tmp/base-reports
+      - name: Compare with base
+        if: steps.base.outputs.sha != ''
+        run: python3 benchmark/compare.py /tmp/base-reports /tmp/head-reports benchmark/thresholds.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: benchmark-reports
+          path: /tmp/head-reports
