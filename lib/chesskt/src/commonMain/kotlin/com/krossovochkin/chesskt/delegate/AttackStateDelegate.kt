@@ -104,11 +104,8 @@ internal class AttackStateDelegate(
         // pawns attack forward diagonally, so attacker stands one rank behind the target
         val pawnRank = if (by == Piece.Color.White) rank - 1 else rank + 1
         if (pawnRank in 0..7) {
-            for (pawnFile in intArrayOf(file - 1, file + 1)) {
-                if (pawnFile in 0..7 && board.get(pawnFile, pawnRank) == Piece(Piece.Type.Pawn, by)) {
-                    return true
-                }
-            }
+            if (file > 0 && board.isPawn(file - 1, pawnRank, by)) return true
+            if (file < 7 && board.isPawn(file + 1, pawnRank, by)) return true
         }
 
         for (i in KNIGHT_FILE_STEPS.indices) {
@@ -147,6 +144,11 @@ internal class AttackStateDelegate(
             }
         }
         return false
+    }
+
+    private fun Board.isPawn(file: Int, rank: Int, color: Piece.Color): Boolean {
+        val piece = get(file, rank)
+        return piece != null && piece.type == Piece.Type.Pawn && piece.color == color
     }
 
     sealed class SquareAttackState {
