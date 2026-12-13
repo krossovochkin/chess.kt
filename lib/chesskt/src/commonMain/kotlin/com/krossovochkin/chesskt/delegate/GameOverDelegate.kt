@@ -16,8 +16,7 @@ internal class GameOverDelegate(
         state: GameState,
     ): GameResult? {
         // checkmate and stalemate take precedence over any other result
-        val availableMoves = moveAvailabilityDelegate.getAvailableMoves(state.board, state.currentColor)
-        if (availableMoves.isEmpty()) {
+        if (!moveAvailabilityDelegate.hasAvailableMoves(state.board, state.currentColor)) {
             return if (attackStateDelegate.isKingUnderAttack(state.board, state.currentColor)) {
                 GameResult.Checkmate(state.currentColor.invert())
             } else {

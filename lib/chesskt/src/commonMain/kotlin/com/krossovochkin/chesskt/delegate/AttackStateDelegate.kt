@@ -9,6 +9,15 @@ internal class AttackStateDelegate(
     private val moveDelegate by lazy { moveDelegateProvider() }
     private val tempBoard = Board()
 
+    private companion object {
+        val KNIGHT_FILE_STEPS = intArrayOf(1, 2, 2, 1, -1, -2, -2, -1)
+        val KNIGHT_RANK_STEPS = intArrayOf(2, 1, -1, -2, -2, -1, 1, 2)
+
+        // first four are straight, last four are diagonal
+        val DIRECTION_FILE_STEPS = intArrayOf(1, -1, 0, 0, 1, 1, -1, -1)
+        val DIRECTION_RANK_STEPS = intArrayOf(0, 0, 1, -1, 1, -1, 1, -1)
+    }
+
     fun getKingAttackState(
         board: Board,
         color: Piece.Color,
@@ -72,53 +81,69 @@ internal class AttackStateDelegate(
         board: Board,
         color: Piece.Color,
     ): Boolean {
-        val kingSquares = board.findSquares(Piece(Piece.Type.King, color))
-        check(kingSquares.size == 1)
-
-        return isSquareUnderAttack(
+        return isSquareAttacked(
             board = board,
-            square = kingSquares.first(),
-            color = color.invert(),
+            square = board.findKing(color),
+            by = color.invert(),
         )
     }
 
     /**
-     * Same as [getSquareAttackState] but stops on the first attacker and does not build the reason.
+     * Looks at the squares from which the given square can be attacked,
+     * without simulating moves or copying the board.
+     * Pinned pieces still attack, as for check detection only the attack matters.
      */
-    private fun isSquareUnderAttack(
+    private fun isSquareAttacked(
         board: Board,
         square: Square,
-        color: Piece.Color,
+        by: Piece.Color,
     ): Boolean {
-        board.forEachPiece(color) { fromSquare, piece ->
-            val isMoveAvailable = moveDelegate.checkMove(
-                board = board,
-                tempBoard = tempBoard,
-                move = Move.GeneralMove(
-                    piece = piece.type,
-                    fromFile = fromSquare.file,
-                    fromRank = fromSquare.rank,
-                    toFile = square.file,
-                    toRank = square.rank,
-                    isCapture = null
-                ),
-                color = color,
-            ) is MoveResult.Success
-            // promotion is possible only for pawns
-            if (isMoveAvailable || piece.type == Piece.Type.Pawn && moveDelegate.checkMove(
-                    board = board,
-                    tempBoard = tempBoard,
-                    move = Move.PromotionMove(
-                        fromFile = fromSquare.file,
-                        toFile = square.file,
-                        toRank = square.rank,
-                        promotionPiece = Piece.Type.Queen,
-                        isCapture = null
-                    ),
-                    color = color,
-                ) is MoveResult.Success
-            ) {
-                return true
+        val file = square.file
+        val rank = square.rank
+
+        // pawns attack forward diagonally, so attacker stands one rank behind the target
+        val pawnRank = if (by == Piece.Color.White) rank - 1 else rank + 1
+        if (pawnRank in 0..7) {
+            for (pawnFile in intArrayOf(file - 1, file + 1)) {
+                if (pawnFile in 0..7 && board.get(pawnFile, pawnRank) == Piece(Piece.Type.Pawn, by)) {
+                    return true
+                }
+            }
+        }
+
+        for (i in KNIGHT_FILE_STEPS.indices) {
+            val f = file + KNIGHT_FILE_STEPS[i]
+            val r = rank + KNIGHT_RANK_STEPS[i]
+            if (f in 0..7 && r in 0..7) {
+                val piece = board.get(f, r)
+                if (piece != null && piece.color == by && piece.type == Piece.Type.Knight) {
+                    return true
+                }
+            }
+        }
+
+        for (i in DIRECTION_FILE_STEPS.indices) {
+            val isDiagonal = i >= 4
+            var f = file + DIRECTION_FILE_STEPS[i]
+            var r = rank + DIRECTION_RANK_STEPS[i]
+            var distance = 1
+            while (f in 0..7 && r in 0..7) {
+                val piece = board.get(f, r)
+                if (piece != null) {
+                    if (piece.color == by) {
+                        when (piece.type) {
+                            Piece.Type.Queen -> return true
+                            Piece.Type.Rook -> if (!isDiagonal) return true
+                            Piece.Type.Bishop -> if (isDiagonal) return true
+                            Piece.Type.King -> if (distance == 1) return true
+                            else -> Unit
+                        }
+                    }
+                    break
+                }
+                f += DIRECTION_FILE_STEPS[i]
+                r += DIRECTION_RANK_STEPS[i]
+                distance++
             }
         }
         return false

@@ -69,6 +69,22 @@ internal class Board {
         return squares
     }
 
+    fun findKing(color: Piece.Color): Square {
+        var kingSquare: Square? = null
+        var count = 0
+        for (rank in 7 downTo 0) {
+            for (file in 0..7) {
+                val piece = board[rank][file]
+                if (piece != null && piece.type == Piece.Type.King && piece.color == color) {
+                    kingSquare = Square(file = file, rank = rank)
+                    count++
+                }
+            }
+        }
+        check(count == 1)
+        return kingSquare!!
+    }
+
     inline fun forEachPiece(color: Piece.Color, action: (Square, Piece) -> Unit) {
         for (rank in 7 downTo 0) {
             for (file in 0..7) {
