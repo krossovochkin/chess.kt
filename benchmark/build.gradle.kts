@@ -1,12 +1,6 @@
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.kotlinAllopen)
     alias(libs.plugins.kotlinxBenchmark)
-}
-
-// required by JMH: benchmark classes must be open
-allOpen {
-    annotation("org.openjdk.jmh.annotations.State")
 }
 
 kotlin {

@@ -32,34 +32,35 @@ private const val FISCHER_SPASSKY_1972_GAME_6 = """
 @OutputTimeUnit(BenchmarkTimeUnit.MILLISECONDS)
 @Warmup(iterations = 3, time = 1, timeUnit = BenchmarkTimeUnit.SECONDS)
 @Measurement(iterations = 5, time = 1, timeUnit = BenchmarkTimeUnit.SECONDS)
-class GameBenchmark {
+// open class and members are required by JMH (replaces the allopen plugin)
+open class GameBenchmark {
 
     private lateinit var initialGame: Game
     private lateinit var kiwipeteGame: Game
 
     @Setup
-    fun setUp() {
+    open fun setUp() {
         initialGame = Game.create()!!
         kiwipeteGame = Game.create(KIWIPETE)!!
     }
 
     @Benchmark
-    fun availableMovesInitialPosition(): Int {
+    open fun availableMovesInitialPosition(): Int {
         return initialGame.availableMoves().size
     }
 
     @Benchmark
-    fun availableMovesKiwipete(): Int {
+    open fun availableMovesKiwipete(): Int {
         return kiwipeteGame.availableMoves().size
     }
 
     @Benchmark
-    fun createGameFromFen(): Game? {
+    open fun createGameFromFen(): Game? {
         return Game.create(KIWIPETE)
     }
 
     @Benchmark
-    fun scholarsMate(): Boolean {
+    open fun scholarsMate(): Boolean {
         val game = Game.create()!!
         listOf("e4", "e5", "Qh5", "Nc6", "Bc4", "Nf6", "Qxf7").forEach { game.move(it.asMove()!!) }
         return game.isCheckmate
@@ -69,7 +70,7 @@ class GameBenchmark {
      * Counts legal move sequences of length 2, expected result is 2039.
      */
     @Benchmark
-    fun perftDepth2Kiwipete(): Int {
+    open fun perftDepth2Kiwipete(): Int {
         var count = 0
         Game.create(KIWIPETE)!!.availableMoves().forEach { move ->
             val game = Game.create(KIWIPETE)!!
@@ -80,7 +81,7 @@ class GameBenchmark {
     }
 
     @Benchmark
-    fun replayFullGame(): Boolean {
+    open fun replayFullGame(): Boolean {
         val game = Game.create()!!
         PgnParser.parse(FISCHER_SPASSKY_1972_GAME_6).moves.forEach { game.move(it) }
         return game.isGameOver
