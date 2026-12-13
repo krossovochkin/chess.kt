@@ -107,83 +107,36 @@ internal class CastlingDelegate(
         if (castleState.isKingMoved) {
             return CastlingAvailability.NotAvailable("king moved")
         }
-        if (attackStateDelegate.getKingAttackState(
-                board,
-                color
-            ) is AttackStateDelegate.SquareAttackState.UnderAttack
-        ) {
+
+        val isLong = castleType == Move.CastleMove.CastleType.Long
+        if (if (isLong) castleState.isLongRookMoved else castleState.isShortRookMoved) {
+            return CastlingAvailability.NotAvailable("rook moved")
+        }
+
+        val rank = if (color == Piece.Color.White) "1" else "8"
+        val rookSquare = (if (isLong) "a" else "h") + rank
+        if (board.get(rookSquare.asSquare()!!) != Piece(Piece.Type.Rook, color)) {
+            return CastlingAvailability.NotAvailable("rook is not on required square")
+        }
+
+        val emptySquares = if (isLong) listOf("b", "c", "d") else listOf("f", "g")
+        if (emptySquares.any { board.get((it + rank).asSquare()!!) != null }) {
+            return CastlingAvailability.NotAvailable("square is not empty")
+        }
+
+        // the most expensive checks go last
+        if (attackStateDelegate.isKingUnderAttack(board, color)) {
             return CastlingAvailability.NotAvailable("king under check")
         }
-
-        if (castleType == Move.CastleMove.CastleType.Long) {
-            if (castleState.isLongRookMoved) {
-                return CastlingAvailability.NotAvailable("long rook moved")
-            }
-
-            val rookSquare = when (color) {
-                Piece.Color.White -> "a1"
-                Piece.Color.Black -> "a8"
-            }.asSquare()!!
-            if (board.get(rookSquare) != Piece(Piece.Type.Rook, color)) {
-                return CastlingAvailability.NotAvailable("rook is not on required square")
-            }
-
-            val attackSquares = when (color) {
-                Piece.Color.White -> listOf("c1", "d1")
-                Piece.Color.Black -> listOf("c8", "d8")
-            }
-            if (attackSquares.any {
-                    attackStateDelegate.getSquareAttackState(
-                        board,
-                        it.asSquare()!!,
-                        color.invert(),
-                    ) is AttackStateDelegate.SquareAttackState.UnderAttack
-                }) {
-                return CastlingAvailability.NotAvailable("square is under attack")
-            }
-
-            val emptySquares = when (color) {
-                Piece.Color.White -> listOf("b1", "c1", "d1")
-                Piece.Color.Black -> listOf("b8", "c8", "d8")
-            }
-            if (emptySquares.any { board.get(it.asSquare()!!) != null }) {
-                return CastlingAvailability.NotAvailable("square is not empty")
-            }
-        }
-        if (castleType == Move.CastleMove.CastleType.Short) {
-            if (castleState.isShortRookMoved) {
-                return CastlingAvailability.NotAvailable("short rook moved")
-            }
-
-            val rookSquare = when (color) {
-                Piece.Color.White -> "h1"
-                Piece.Color.Black -> "h8"
-            }.asSquare()!!
-            if (board.get(rookSquare) != Piece(Piece.Type.Rook, color)) {
-                return CastlingAvailability.NotAvailable("root is not on required square")
-            }
-
-            val attackSquares = when (color) {
-                Piece.Color.White -> listOf("f1", "g1")
-                Piece.Color.Black -> listOf("f8", "g8")
-            }
-            if (attackSquares.any {
-                    attackStateDelegate.getSquareAttackState(
-                        board,
-                        it.asSquare()!!,
-                        color.invert(),
-                    ) is AttackStateDelegate.SquareAttackState.UnderAttack
-                }) {
-                return CastlingAvailability.NotAvailable("square is under attack")
-            }
-
-            val emptySquares = when (color) {
-                Piece.Color.White -> listOf("f1", "g1")
-                Piece.Color.Black -> listOf("f8", "g8")
-            }
-            if (emptySquares.any { board.get(it.asSquare()!!) != null }) {
-                return CastlingAvailability.NotAvailable("square is not empty")
-            }
+        val attackSquares = if (isLong) listOf("c", "d") else listOf("f", "g")
+        if (attackSquares.any {
+                attackStateDelegate.getSquareAttackState(
+                    board,
+                    (it + rank).asSquare()!!,
+                    color.invert(),
+                ) is AttackStateDelegate.SquareAttackState.UnderAttack
+            }) {
+            return CastlingAvailability.NotAvailable("square is under attack")
         }
 
         return CastlingAvailability.Available
