@@ -23,7 +23,7 @@ androidx-lifecycle = "2.11.0"
 compose = "1.12.2"
 kotlin = "2.4.21"
 kover = "0.9.8"
-kotlinx-benchmark = "0.4.15"
+kotlinx-benchmark = "0.5.0"
 kotlinx-coroutines = "1.11.0"
 maven-publish = "0.32.0"
 
