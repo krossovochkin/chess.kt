@@ -29,6 +29,7 @@ rootProject.name = "chesskt"
 includeBuild("lib")
 include(":shared")
 include(":androidApp")
+include(":benchmark")
 include(":desktopApp")
 include(":webApp")
 
