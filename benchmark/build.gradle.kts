@@ -25,6 +25,12 @@ kotlin {
 }
 
 benchmark {
+    configurations {
+        named("main") {
+            // reports allocated bytes per operation (gc.alloc.rate.norm)
+            advanced("jvmProfiler", "gc")
+        }
+    }
     targets {
         register("jvm")
         register("js")
