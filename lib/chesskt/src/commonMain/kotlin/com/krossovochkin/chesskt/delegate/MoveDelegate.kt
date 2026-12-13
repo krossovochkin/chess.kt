@@ -15,6 +15,10 @@ internal class MoveDelegate(
 
     private val tempBoard = Board()
 
+    private companion object {
+        const val NO_AVAILABLE_MOVES_ERROR = "available moves size: 0"
+    }
+
     private enum class MoveType {
         Normal,
         DryRun,
@@ -118,6 +122,8 @@ internal class MoveDelegate(
 
         val fromSquare = if (availableMoves.size == 1) {
             availableMoves.first()
+        } else if (availableMoves.isEmpty()) {
+            return MoveResult.Error(NO_AVAILABLE_MOVES_ERROR)
         } else {
             return MoveResult.Error("available moves size: ${availableMoves.size}")
         }

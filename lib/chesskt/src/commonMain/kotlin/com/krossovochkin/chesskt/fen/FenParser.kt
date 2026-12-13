@@ -143,7 +143,7 @@ internal object FenParser {
         val parsedMoveCount = moveCount ?: return null
 
         for (color in Piece.Color.entries) {
-            val kingsCount = board.findPiecesSquares { it == Piece(Piece.Type.King, color) }.size
+            val kingsCount = board.findSquares(Piece(Piece.Type.King, color)).size
             if (kingsCount != 1) {
                 return null
             }

@@ -72,9 +72,56 @@ internal class AttackStateDelegate(
         board: Board,
         color: Piece.Color,
     ): Boolean {
-        val kingAttackState = getKingAttackState(board, color)
+        val kingSquares = board.findSquares(Piece(Piece.Type.King, color))
+        check(kingSquares.size == 1)
 
-        return kingAttackState is SquareAttackState.UnderAttack
+        return isSquareUnderAttack(
+            board = board,
+            square = kingSquares.first(),
+            color = color.invert(),
+        )
+    }
+
+    /**
+     * Same as [getSquareAttackState] but stops on the first attacker and does not build the reason.
+     */
+    private fun isSquareUnderAttack(
+        board: Board,
+        square: Square,
+        color: Piece.Color,
+    ): Boolean {
+        board.forEachPiece(color) { fromSquare, piece ->
+            val isMoveAvailable = moveDelegate.checkMove(
+                board = board,
+                tempBoard = tempBoard,
+                move = Move.GeneralMove(
+                    piece = piece.type,
+                    fromFile = fromSquare.file,
+                    fromRank = fromSquare.rank,
+                    toFile = square.file,
+                    toRank = square.rank,
+                    isCapture = null
+                ),
+                color = color,
+            ) is MoveResult.Success
+            // promotion is possible only for pawns
+            if (isMoveAvailable || piece.type == Piece.Type.Pawn && moveDelegate.checkMove(
+                    board = board,
+                    tempBoard = tempBoard,
+                    move = Move.PromotionMove(
+                        fromFile = fromSquare.file,
+                        toFile = square.file,
+                        toRank = square.rank,
+                        promotionPiece = Piece.Type.Queen,
+                        isCapture = null
+                    ),
+                    color = color,
+                ) is MoveResult.Success
+            ) {
+                return true
+            }
+        }
+        return false
     }
 
     sealed class SquareAttackState {
