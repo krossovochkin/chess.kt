@@ -13,18 +13,18 @@ kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 [versions]
 
 junit = "4.13.2"
-agp = "9.6.0-alpha07"
+agp = "9.6.0-rc01"
 android-compileSdk = "37"
 android-minSdk = "24"
 android-targetSdk = "36"
 androidx-activityCompose = "1.14.0-alpha03"
 androidx-lifecycle = "2.11.0"
-compose = "1.12.2"
-kotlin = "2.4.21"
-kover = "0.9.8"
-kotlinx-benchmark = "0.5.0"
+compose = "1.13.0"
+kotlin = "2.5.0"
+kover = "0.9.11"
+kotlinx-benchmark = "0.6.0"
 kotlinx-coroutines = "1.11.0"
-maven-publish = "0.32.0"
+maven-publish = "0.37.0"
 
 [libraries]
 
