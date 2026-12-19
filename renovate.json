@@ -7,7 +7,6 @@
   "ignoreUnstable": true,
   "separateMajorMinor": false,
   "packageRules": [
-    "packageRules": [
     {
       "matchPackageNames": ["com.krossovochkin.chesskt:chesskt"],
       "enabled": false
