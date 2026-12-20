@@ -10,16 +10,16 @@ jobs:
   benchmark:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: set up JDK
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: 'zulu'
           java-version: '21'
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v5
+        uses: gradle/actions/setup-gradle@v6
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
       - name: Pick base commit
@@ -54,7 +54,7 @@ jobs:
         run: python3 benchmark/compare.py /tmp/base-reports /tmp/head-reports benchmark/thresholds.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload reports
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: benchmark-reports
           path: /tmp/head-reports
