@@ -70,7 +70,7 @@ game.setGameResultCallback { result ->
 # Test App
 
 Repository contains test compose multiplatform app for demo and testing purposes.  
-There is no any chess moves engine there.  
+There is no chess engine inside: opponent moves come from [chess-api.com](https://chess-api.com/).  
 The test app is simple, is not intended for production use and is not designed to have a lot of features.
 
 <image src="/img/chess_initial.png" width=300/>

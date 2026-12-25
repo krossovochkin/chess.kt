@@ -23,6 +23,7 @@ androidx-lifecycle = "2.11.0"
 compose = "1.13.0"
 kotlin = "2.5.0"
 kover = "0.9.11"
+ktor = "3.6.3"
 kotlinx-benchmark = "0.6.0"
 kotlinx-coroutines = "1.11.0"
 maven-publish = "0.37.0"
@@ -30,6 +31,10 @@ maven-publish = "0.37.0"
 [libraries]
 
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
+ktor-client-js = { module = "io.ktor:ktor-client-js", version.ref = "ktor" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activityCompose" }
 androidx-lifecycle-viewmodel = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-viewmodel", version.ref = "androidx-lifecycle" }
 androidx-lifecycle-runtime-compose = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "androidx-lifecycle" }
