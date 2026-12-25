@@ -8,7 +8,6 @@ plugins {
 }
 
 group = "com.krossovochkin.chesskt"
-// set from the release tag by the publish workflow
 version = providers.gradleProperty("releaseVersion").getOrElse("0.0.0-SNAPSHOT")
 
 kotlin {
