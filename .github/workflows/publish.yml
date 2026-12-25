@@ -22,3 +22,28 @@ jobs:
           ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.SIGNING_KEY_ID }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.GPG_KEY_CONTENTS }}
+  sample-web:
+    name: Attach web sample app to the release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'zulu'
+          java-version: 21
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: Build web sample app
+        run: ./gradlew :webApp:wasmJsBrowserDistribution
+      - name: Pack
+        working-directory: webApp/build/dist/wasmJs/productionExecutable
+        run: zip -r "$GITHUB_WORKSPACE/chesskt-web.zip" .
+      - name: Upload to the release
+        run: gh release upload "$TAG" chesskt-web.zip --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}

@@ -1,4 +1,0 @@
-[submodule "personal-website"]
-	path = personal-website
-	url = https://github.com/krossovochkin/personal-website
-	branch = master
