@@ -2,13 +2,19 @@ package com.krossovochkin.chesskt
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.AlertDialog
 import androidx.compose.material.Button
 import androidx.compose.material.MaterialTheme
+import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
+import androidx.compose.material.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,13 +49,30 @@ fun App() {
         DisposableEffect(opponent) { onDispose { opponent.close() } }
 
         var gameNumber by remember { mutableStateOf(0) }
+        var playerColor by remember { mutableStateOf(Piece.Color.White) }
+        var startFen: String? by remember { mutableStateOf(null) }
         Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
             // new key drops the whole game state, including a pending opponent request
             key(gameNumber) {
                 Game(
-                    playerColor = if (gameNumber % 2 == 0) Piece.Color.White else Piece.Color.Black,
+                    startFen = startFen,
+                    playerColor = playerColor,
                     opponent = opponent,
-                    onNewGame = { gameNumber++ },
+                    onNewGame = {
+                        startFen = null
+                        playerColor = playerColor.invert()
+                        gameNumber++
+                    },
+                    onLoadFen = { fen ->
+                        val loaded = Game.create(fen)
+                        if (loaded != null) {
+                            startFen = fen
+                            // player continues with the side to move
+                            playerColor = if (loaded.isWhiteTurn) Piece.Color.White else Piece.Color.Black
+                            gameNumber++
+                        }
+                        loaded != null
+                    },
                 )
             }
         }
@@ -58,9 +81,11 @@ fun App() {
 
 @Composable
 private fun Game(
+    startFen: String?,
     playerColor: Piece.Color,
     opponent: Opponent,
     onNewGame: () -> Unit,
+    onLoadFen: (String) -> Boolean,
 ) {
     fun Game.getPieces(): Map<Square, Piece> {
         val map = mutableMapOf<Square, Piece>()
@@ -76,17 +101,22 @@ private fun Game(
         return map
     }
 
-    val game = remember { Game.create()!! }
+    val game = remember { startFen?.let { Game.create(it) } ?: Game.create()!! }
     var pieces: Map<Square, Piece> by remember { mutableStateOf(game.getPieces()) }
     var pendingMoveData: MoveData? by remember { mutableStateOf(null) }
     var isResigned by remember { mutableStateOf(false) }
     var isOpponentFailed by remember { mutableStateOf(false) }
+    var selectedSquare: Square? by remember { mutableStateOf(null) }
+    var lastMove: Pair<Square, Square>? by remember { mutableStateOf(null) }
+    var isFenDialogShown by remember { mutableStateOf(false) }
 
     val flipped = playerColor == Piece.Color.Black
     fun isPlayerTurn() = game.isWhiteTurn == (playerColor == Piece.Color.White)
+    fun canPlay() = !isResigned && !game.isGameOver && isPlayerTurn()
+    fun targetsFrom(from: Square) = game.availableMoves(from).map { it.squares(playerColor).second }.toSet()
 
     fun invokeMove(moveData: MoveData) {
-        if (isResigned || !isPlayerTurn()) return
+        if (!canPlay() || moveData.toSquare !in targetsFrom(moveData.fromSquare)) return
         if (moveData.requiresPromotion) {
             pendingMoveData = moveData
         } else {
@@ -100,12 +130,31 @@ private fun Game(
                         promotionPiece = promotionPiece,
                     )
                 }
-            ).also { isMoved -> if (isMoved) pieces = game.getPieces() }
+            ).also { isMoved ->
+                if (isMoved) {
+                    lastMove = moveData.fromSquare to moveData.toSquare
+                    pieces = game.getPieces()
+                }
+            }
+        }
+    }
+
+    fun onTap(square: Square) {
+        if (!canPlay()) return
+        pendingMoveData = null
+        val from = selectedSquare
+        if (game.getPiece(square)?.color == playerColor) {
+            selectedSquare = square.takeIf { it != from }
+        } else if (from != null) {
+            selectedSquare = null
+            game.getPiece(from)?.let { invokeMove(MoveData(it, from, square, null)) }
         }
     }
 
     // `pieces` changes after every move, so these are re-read after every move
-    val isFinished = pieces.isNotEmpty() && (isResigned || game.isGameOver)
+    // a position loaded from FEN can be already over, the library reports the result only after a move
+    val hasNoMoves = remember(pieces) { game.availableMoves().isEmpty() }
+    val isFinished = isResigned || game.isGameOver || hasNoMoves
     val isOpponentTurn = !isFinished && !isPlayerTurn()
 
     LaunchedEffect(pieces, isOpponentTurn, isOpponentFailed) {
@@ -117,7 +166,9 @@ private fun Game(
         } catch (e: Exception) {
             null
         }
+        val color = if (game.isWhiteTurn) Piece.Color.White else Piece.Color.Black
         if (move != null && game.move(move)) {
+            lastMove = move.squares(color)
             pieces = game.getPieces()
         } else {
             isOpponentFailed = true
@@ -137,14 +188,47 @@ private fun Game(
                 ),
                 cellSize = minOf(maxWidth, maxHeight) / 8,
             )
-            Box(modifier = Modifier.size(config.cellSize * 8)) {
-                Board(config = config)
+            val selected = selectedSquare.takeIf { !isFinished && !isOpponentTurn }
+            val targets = remember(pieces, selected) { selected?.let { targetsFrom(it) } ?: emptySet() }
+            Box(
+                modifier = Modifier.size(config.cellSize * 8)
+                    .pointerInput(config.cellSize) {
+                        detectTapGestures { offset ->
+                            val column = (offset.x / config.cellSize.toPx()).toInt().coerceIn(0, 7)
+                            val row = (offset.y / config.cellSize.toPx()).toInt().coerceIn(0, 7)
+                            onTap(
+                                Square(
+                                    file = if (flipped) 7 - column else column,
+                                    rank = if (flipped) row else 7 - row,
+                                )
+                            )
+                        }
+                    }
+            ) {
+                Board(
+                    config = config,
+                    pieces = pieces,
+                    flipped = flipped,
+                    lastMove = lastMove,
+                    selected = selected,
+                    targets = targets,
+                )
                 Pieces(
                     config = config,
                     pieces = pieces,
                     flipped = flipped,
+                    onDragStart = { square ->
+                        if (canPlay() && game.getPiece(square)?.color == playerColor) {
+                            pendingMoveData = null
+                            selectedSquare = square
+                        }
+                    },
                     onMove = { piece, fromSquare, toSquare ->
-                        invokeMove(MoveData(piece, fromSquare, toSquare, null))
+                        // dropping the piece back keeps it selected for a tap move
+                        if (fromSquare != toSquare) {
+                            selectedSquare = null
+                            invokeMove(MoveData(piece, fromSquare, toSquare, null))
+                        }
                     }
                 )
                 if (!isFinished) {
@@ -163,7 +247,7 @@ private fun Game(
                 else -> "Your turn"
             }
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Button(onClick = onNewGame) { Text("New game") }
             Button(
                 onClick = {
@@ -172,10 +256,19 @@ private fun Game(
                 },
                 enabled = !isFinished,
             ) { Text("Resign") }
+            Button(onClick = { isFenDialogShown = true }) { Text("FEN") }
             if (isOpponentFailed && !isFinished) {
                 Button(onClick = { isOpponentFailed = false }) { Text("Retry") }
             }
         }
+    }
+
+    if (isFenDialogShown) {
+        FenDialog(
+            currentFen = game.fen,
+            onLoad = onLoadFen,
+            onDismiss = { isFenDialogShown = false },
+        )
     }
 }
 
@@ -184,11 +277,54 @@ private fun resultMessage(game: Game, playerColor: Piece.Color, isResigned: Bool
         isResigned -> "You resigned"
         game.isCheckmate ->
             if (game.winner == playerColor) "Checkmate! You win" else "Checkmate! You lose"
+        // loaded position without available moves
+        !game.isGameOver -> when {
+            !game.isCheck -> "Draw: stalemate"
+            game.isWhiteTurn == (playerColor == Piece.Color.White) -> "Checkmate! You lose"
+            else -> "Checkmate! You win"
+        }
         game.isStalemate -> "Draw: stalemate"
         game.isThreefoldRepetition -> "Draw: threefold repetition"
         game.isInsufficientMaterial -> "Draw: insufficient material"
         else -> "Draw: fifty-move rule"
     }
+}
+
+@Composable
+private fun FenDialog(
+    currentFen: String,
+    onLoad: (String) -> Boolean,
+    onDismiss: () -> Unit,
+) {
+    // prefilled with the current position, so it can be copied
+    var fen by remember { mutableStateOf(currentFen) }
+    var isInvalid by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("FEN") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = fen,
+                    onValueChange = {
+                        fen = it
+                        isInvalid = false
+                    },
+                    isError = isInvalid,
+                )
+                if (isInvalid) {
+                    Text("Invalid FEN", color = MaterialTheme.colors.error)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { isInvalid = !onLoad(fen.trim()) }) { Text("Load") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
+        },
+    )
 }
 
 @Composable
@@ -254,17 +390,58 @@ private fun PromotionSelector(config: Config, promotionData: MoveData?, onSelect
 }
 
 @Composable
-private fun Board(config: Config) {
+private fun Board(
+    config: Config,
+    pieces: Map<Square, Piece>,
+    flipped: Boolean,
+    lastMove: Pair<Square, Square>?,
+    selected: Square?,
+    targets: Set<Square>,
+) {
     Column {
-        for (rank in 0 until 8) {
+        for (rank in if (flipped) 0..7 else 7 downTo 0) {
             Row {
-                for (file in 0 until 8) {
-                    Surface(
-                        modifier = Modifier.width(config.cellSize).height(config.cellSize),
-                        color = if ((rank + file) % 2 == 0) config.theme.lightColor else config.theme.darkColor
-                    ) {}
+                for (file in if (flipped) 7 downTo 0 else 0..7) {
+                    val square = Square(file = file, rank = rank)
+                    Box(
+                        modifier = Modifier.size(config.cellSize)
+                            .background(if (square.isLight) config.theme.lightColor else config.theme.darkColor),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (square == lastMove?.first || square == lastMove?.second) {
+                            Box(Modifier.fillMaxSize().background(lastMoveColor))
+                        }
+                        if (square == selected) {
+                            Box(Modifier.fillMaxSize().background(selectedColor))
+                        }
+                        if (square in targets) {
+                            if (square in pieces) {
+                                Box(Modifier.fillMaxSize().border(config.cellSize / 12, targetColor, CircleShape))
+                            } else {
+                                Box(Modifier.size(config.cellSize / 3).background(targetColor, CircleShape))
+                            }
+                        }
+                    }
                 }
             }
+        }
+    }
+}
+
+private val lastMoveColor = Color(0x669BC700)
+private val selectedColor = Color(0x8014551E)
+private val targetColor = Color(0x6614551E)
+
+private fun Move.squares(color: Piece.Color): Pair<Square, Square> {
+    return when (this) {
+        is Move.GeneralMove ->
+            Square(file = fromFile!!, rank = fromRank!!) to Square(file = toFile, rank = toRank)
+        is Move.PromotionMove ->
+            Square(file = fromFile!!, rank = if (toRank == 7) 6 else 1) to Square(file = toFile, rank = toRank)
+        is Move.CastleMove -> {
+            val rank = if (color == Piece.Color.White) 0 else 7
+            val toFile = if (type == Move.CastleMove.CastleType.Short) 6 else 2
+            Square(file = 4, rank = rank) to Square(file = toFile, rank = rank)
         }
     }
 }
@@ -274,6 +451,7 @@ private inline fun Pieces(
     config: Config,
     pieces: Map<Square, Piece>,
     flipped: Boolean,
+    crossinline onDragStart: (Square) -> Unit,
     crossinline onMove: (piece: Piece, fromSquare: Square, toSquare: Square) -> Unit
 ) {
     Column {
@@ -283,9 +461,14 @@ private inline fun Pieces(
                     val square = Square(file = file, rank = rank)
                     val piece = pieces[square]
                     if (piece != null) {
-                        Piece(config, piece, square, flipped) { fromSquare, toSquare ->
-                            onMove(piece, fromSquare, toSquare)
-                        }
+                        Piece(
+                            config = config,
+                            piece = piece,
+                            square = square,
+                            flipped = flipped,
+                            onDragStart = { onDragStart(it) },
+                            onMove = { fromSquare, toSquare -> onMove(piece, fromSquare, toSquare) },
+                        )
                     } else {
                         Box(modifier = Modifier.width(config.cellSize).height(config.cellSize))
                     }
@@ -301,6 +484,7 @@ private inline fun Piece(
     piece: Piece,
     square: Square,
     flipped: Boolean,
+    crossinline onDragStart: (Square) -> Unit,
     crossinline onMove: (fromSquare: Square, toSquare: Square) -> Unit,
 ) {
     var offsetPx by remember { mutableStateOf(Offset.Zero) }
@@ -310,6 +494,8 @@ private inline fun Piece(
             .offset { IntOffset(offsetPx.x.roundToInt(), offsetPx.y.roundToInt()) }
             .pointerInput(piece, square, config.cellSize) {
                 detectDragGestures(
+                    onDragStart = { onDragStart(square) },
+                    onDragCancel = { offsetPx = Offset.Zero },
                     onDragEnd = {
                         val cellDiffX = (offsetPx.x / config.cellSize.toPx()).roundToInt()
                         val cellDiffY = (offsetPx.y / config.cellSize.toPx()).roundToInt()
