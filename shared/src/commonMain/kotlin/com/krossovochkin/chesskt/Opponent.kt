@@ -3,21 +3,18 @@ package com.krossovochkin.chesskt
 import com.krossovochkin.chesskt.Square.Companion.asSquare
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 
-private const val URL = "https://chess-api.com/v1"
+private const val URL = "https://stockfish.online/api/s/v2.php"
 
-// shallow and short search: opponent is weak and cheap
+// shallow search: opponent is weak and cheap
 private const val DEPTH = 5
-private const val MAX_THINKING_TIME_MS = 10
 private const val TIMEOUT_MS = 10_000L
 
-private val moveRegex = Regex(""""move"\s*:\s*"([a-h][1-8][a-h][1-8][qrbn]?)"""")
+private val moveRegex = Regex(""""bestmove"\s*:\s*"bestmove ([a-h][1-8][a-h][1-8][qrbn]?)""")
 
 internal class Opponent {
 
@@ -26,9 +23,9 @@ internal class Opponent {
     }
 
     suspend fun nextMove(game: Game): Move? {
-        val response = client.post(URL) {
-            contentType(ContentType.Application.Json)
-            setBody("""{"fen":"${game.fen}","depth":$DEPTH,"maxThinkingTime":$MAX_THINKING_TIME_MS}""")
+        val response = client.get(URL) {
+            parameter("fen", game.fen)
+            parameter("depth", DEPTH)
         }
         if (!response.status.isSuccess()) return null
 

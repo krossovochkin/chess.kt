@@ -70,8 +70,9 @@ game.setGameResultCallback { result ->
 # Test App
 
 Repository contains test compose multiplatform app for demo and testing purposes.  
-There is no chess engine inside: opponent moves come from [chess-api.com](https://chess-api.com/).  
-The test app is simple, is not intended for production use and is not designed to have a lot of features.
+There is no chess engine inside: opponent moves come from [stockfish.online](https://stockfish.online/).  
+The test app is simple, is not intended for production use and is not designed to have a lot of features.  
+The sample app uses stockfish.online for opponent moves. That service has its own terms, which this repository's license does not cover.
 
 <image src="/img/chess_initial.png" width=300/>
 <image src="/img/chess_checkmate.png" width=300/>
