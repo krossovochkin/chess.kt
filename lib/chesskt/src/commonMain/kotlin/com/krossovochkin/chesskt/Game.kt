@@ -19,6 +19,8 @@ class Game private constructor(
     private val board: Board = initialState.board
     var isWhiteTurn: Boolean = initialState.isWhiteTurn
         private set
+    val fen: String
+        get() = FenSerializer.serialize(state)
     private val currentColor: Piece.Color
         get() = if (isWhiteTurn) Piece.Color.White else Piece.Color.Black
 
@@ -90,8 +92,8 @@ class Game private constructor(
             .also {
                 if (it) {
                     isWhiteTurn = !isWhiteTurn
+                    gameResult = gameOverDelegate.checkResult(state = state)
                 }
-                gameResult = gameOverDelegate.checkResult(state = state)
             }
     }
 
