@@ -43,21 +43,10 @@ fun App() {
         DisposableEffect(opponent) { onDispose { opponent.close() } }
 
         var gameNumber by remember { mutableStateOf(0) }
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxSize().safeDrawingPadding(),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            val config = Config(
-                theme = Config.BoardTheme(
-                    lightColor = Color(0xFFF0D9B5),
-                    darkColor = Color(0xFFB58863),
-                ),
-                cellSize = minOf(maxWidth, maxHeight - controlsHeight) / 8,
-            )
+        Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
             // new key drops the whole game state, including a pending opponent request
             key(gameNumber) {
                 Game(
-                    config = config,
                     playerColor = if (gameNumber % 2 == 0) Piece.Color.White else Piece.Color.Black,
                     opponent = opponent,
                     onNewGame = { gameNumber++ },
@@ -67,11 +56,8 @@ fun App() {
     }
 }
 
-private val controlsHeight = 88.dp
-
 @Composable
 private fun Game(
-    config: Config,
     playerColor: Piece.Color,
     opponent: Opponent,
     onNewGame: () -> Unit,
@@ -138,21 +124,34 @@ private fun Game(
         }
     }
 
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(modifier = Modifier.size(config.cellSize * 8)) {
-            Board(config = config)
-            Pieces(
-                config = config,
-                pieces = pieces,
-                flipped = flipped,
-                onMove = { piece, fromSquare, toSquare ->
-                    invokeMove(MoveData(piece, fromSquare, toSquare, null))
-                }
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // controls below are measured first, the board takes the full width if the rest of height allows
+        BoxWithConstraints(modifier = Modifier.weight(1f, fill = false)) {
+            val config = Config(
+                theme = Config.BoardTheme(
+                    lightColor = Color(0xFFF0D9B5),
+                    darkColor = Color(0xFFB58863),
+                ),
+                cellSize = minOf(maxWidth, maxHeight) / 8,
             )
-            if (!isFinished) {
-                PromotionSelector(config, pendingMoveData) { invokeMove(it) }
-            } else {
-                Message(resultMessage(game, playerColor, isResigned))
+            Box(modifier = Modifier.size(config.cellSize * 8)) {
+                Board(config = config)
+                Pieces(
+                    config = config,
+                    pieces = pieces,
+                    flipped = flipped,
+                    onMove = { piece, fromSquare, toSquare ->
+                        invokeMove(MoveData(piece, fromSquare, toSquare, null))
+                    }
+                )
+                if (!isFinished) {
+                    PromotionSelector(config, pendingMoveData) { invokeMove(it) }
+                } else {
+                    Message(resultMessage(game, playerColor, isResigned))
+                }
             }
         }
         Text(
@@ -309,7 +308,7 @@ private inline fun Piece(
     Box(
         modifier = Modifier.width(config.cellSize).height(config.cellSize)
             .offset { IntOffset(offsetPx.x.roundToInt(), offsetPx.y.roundToInt()) }
-            .pointerInput(piece, square) {
+            .pointerInput(piece, square, config.cellSize) {
                 detectDragGestures(
                     onDragEnd = {
                         val cellDiffX = (offsetPx.x / config.cellSize.toPx()).roundToInt()
