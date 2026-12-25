@@ -106,6 +106,7 @@ private fun Game(
     var pendingMoveData: MoveData? by remember { mutableStateOf(null) }
     var isResigned by remember { mutableStateOf(false) }
     var isOpponentFailed by remember { mutableStateOf(false) }
+    var opponentError: String? by remember { mutableStateOf(null) }
     var selectedSquare: Square? by remember { mutableStateOf(null) }
     var lastMove: Pair<Square, Square>? by remember { mutableStateOf(null) }
     var isFenDialogShown by remember { mutableStateOf(false) }
@@ -159,18 +160,19 @@ private fun Game(
 
     LaunchedEffect(pieces, isOpponentTurn, isOpponentFailed) {
         if (!isOpponentTurn || isOpponentFailed) return@LaunchedEffect
-        val move = try {
-            opponent.nextMove(game)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        }
-        val color = if (game.isWhiteTurn) Piece.Color.White else Piece.Color.Black
-        if (move != null && game.move(move)) {
+        val fen = game.fen
+        // applying the move is inside too: an uncaught exception would freeze the whole UI
+        try {
+            val color = if (game.isWhiteTurn) Piece.Color.White else Piece.Color.Black
+            val move = checkNotNull(opponent.nextMove(game)) { "no move in response" }
+            check(game.move(move)) { "illegal move $move" }
             lastMove = move.squares(color)
             pieces = game.getPieces()
-        } else {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            println("Opponent failed, fen: $fen, error: ${e.stackTraceToString()}")
+            opponentError = "${e.message}\n$fen"
             isOpponentFailed = true
         }
     }
@@ -241,7 +243,7 @@ private fun Game(
         Text(
             when {
                 isFinished -> "Game over"
-                isOpponentFailed -> "Opponent is unavailable"
+                isOpponentFailed -> "Opponent failed: $opponentError"
                 isOpponentTurn -> "Opponent is thinking..."
                 game.isCheck -> "Check!"
                 else -> "Your turn"
