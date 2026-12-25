@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "com.krossovochkin.chesskt"
-version = "0.3.0"
+version = providers.gradleProperty("releaseVersion").getOrElse("0.0.0-SNAPSHOT")
 
 kotlin {
     android {
