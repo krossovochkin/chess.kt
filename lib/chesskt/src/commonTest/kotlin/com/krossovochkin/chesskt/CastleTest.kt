@@ -47,4 +47,11 @@ class CastleTest {
             resultFen = "rnbq1bnr/ppppkppp/8/4p3/4P3/8/PPPPKPPP/RNBQ1BNR w - - 2 3",
         )
     }
+
+    @Test
+    fun `cannot castle through square attacked by pawn`() {
+        val game = Game.create("4k3/8/8/8/8/8/4p3/4K2R w K - 0 1")!!
+
+        kotlin.test.assertFalse(game.availableMoves().any { it is Move.CastleMove })
+    }
 }

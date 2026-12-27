@@ -27,9 +27,11 @@ ktor = "3.6.3"
 kotlinx-benchmark = "0.6.0"
 kotlinx-coroutines = "1.11.0"
 maven-publish = "0.37.0"
+mcp = "0.17.0"
 
 [libraries]
 
+mcp-server = { module = "io.modelcontextprotocol:kotlin-sdk-server", version.ref = "mcp" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
