@@ -22,7 +22,6 @@ internal class MoveDelegate(
     private enum class MoveType {
         Normal,
         DryRun,
-        Check,
     }
 
     fun move(
@@ -55,21 +54,6 @@ internal class MoveDelegate(
             move = move,
             color = color,
             moveType = MoveType.DryRun
-        )
-    }
-
-    fun checkMove(
-        board: Board,
-        move: Move,
-        color: Piece.Color,
-        tempBoard: Board
-    ): MoveResult {
-        board.copyInto(tempBoard)
-        return move(
-            board = tempBoard,
-            move = move,
-            color = color,
-            moveType = MoveType.Check,
         )
     }
 
@@ -126,10 +110,6 @@ internal class MoveDelegate(
             return MoveResult.Error(NO_AVAILABLE_MOVES_ERROR)
         } else {
             return MoveResult.Error("available moves size: ${availableMoves.size}")
-        }
-
-        if (moveType == MoveType.Check) {
-            return MoveResult.Success(move)
         }
 
         clear(fromSquare)

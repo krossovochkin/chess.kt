@@ -67,6 +67,30 @@ game.setGameResultCallback { result ->
 }
 ```
 
+# MCP server
+
+A chess referee for LLMs: legal moves, move validation and game state. It is not a chess engine.
+
+```bash
+claude mcp add chess -- docker run -i --rm ghcr.io/krossovochkin/chesskt-mcp
+```
+
+Other MCP clients:
+
+```json
+{
+  "mcpServers": {
+    "chess": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "ghcr.io/krossovochkin/chesskt-mcp"]
+    }
+  }
+}
+```
+
+Tools: `legal_moves`, `make_move`, `get_state`.  
+All of them are stateless and take an optional starting `fen` and the list of `moves` played from it.
+
 # Test App
 
 Repository contains test compose multiplatform app for demo and testing purposes.  

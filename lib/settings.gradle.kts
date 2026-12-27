@@ -32,4 +32,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "chesskt"
 include(":chesskt")
+include(":mcp")
 

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.krossovochkin/chesskt",
+  "description": "Chess referee: legal moves, move validation and game state. Not an engine.",
+  "repository": {
+    "url": "https://github.com/krossovochkin/chess.kt",
+    "source": "github"
+  },
+  "version": "0.0.0",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/krossovochkin/chesskt-mcp:0.0.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

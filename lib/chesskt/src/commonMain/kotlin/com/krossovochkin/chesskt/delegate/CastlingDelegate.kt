@@ -130,11 +130,11 @@ internal class CastlingDelegate(
         }
         val attackSquares = if (isLong) listOf("c", "d") else listOf("f", "g")
         if (attackSquares.any {
-                attackStateDelegate.getSquareAttackState(
-                    board,
-                    (it + rank).asSquare()!!,
-                    color.invert(),
-                ) is AttackStateDelegate.SquareAttackState.UnderAttack
+                attackStateDelegate.isSquareAttacked(
+                    board = board,
+                    square = (it + rank).asSquare()!!,
+                    by = color.invert(),
+                )
             }) {
             return CastlingAvailability.NotAvailable("square is under attack")
         }

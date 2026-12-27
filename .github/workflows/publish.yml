@@ -26,6 +26,46 @@ jobs:
           ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.SIGNING_KEY_ID }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.GPG_KEY_CONTENTS }}
+  mcp:
+    name: Publish MCP server
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      IMAGE: ghcr.io/krossovochkin/chesskt-mcp
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'zulu'
+          java-version: 21
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: Build server
+        run: ORG_GRADLE_PROJECT_releaseVersion="${TAG#v}" ./gradlew :lib:mcp:installDist
+      - name: Build and push image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker buildx create --use
+          docker buildx build --platform linux/amd64,linux/arm64 -f lib/mcp/Dockerfile -t "$IMAGE:${TAG#v}" --push .
+          if [ "${{ github.event.release.prerelease }}" = "false" ]; then
+            docker buildx imagetools create -t "$IMAGE:latest" "$IMAGE:${TAG#v}"
+          fi
+      - name: Publish to MCP Registry
+        if: ${{ !github.event.release.prerelease }}
+        run: |
+          curl -fsSL https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz | tar xz mcp-publisher
+          sed -i "s/0\.0\.0/${TAG#v}/g" server.json
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
   sample-web:
     name: Attach web sample app to the release
     runs-on: ubuntu-latest

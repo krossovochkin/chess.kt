@@ -106,8 +106,7 @@ class Game private constructor(
         fun create(fen: String = DEFAULT_POSITION): Game? {
             val initialState = FenParser.parse(fen) ?: return null
 
-            var moveDelegate: MoveDelegate? = null
-            val attackStateDelegate = AttackStateDelegate { moveDelegate!! }
+            val attackStateDelegate = AttackStateDelegate()
             val enPassantDelegate =
                 EnPassantDelegate(initialState.enPassantSquare)
             val castlingDelegate = CastlingDelegate(
@@ -117,7 +116,7 @@ class Game private constructor(
             )
             val halfMoveCountDelegate = HalfMoveCountDelegate(initialState.halfMoveCount)
             val moveCountDelegate = MoveCountDelegate(initialState.moveCount)
-            moveDelegate = MoveDelegate(
+            val moveDelegate = MoveDelegate(
                 enPassantDelegate = enPassantDelegate,
                 attackStateDelegate = attackStateDelegate,
                 castlingDelegate = castlingDelegate,
